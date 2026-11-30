@@ -84,24 +84,32 @@ postconf -e 'virtual_transport = lmtp:unix:private/dovecot-lmtp' && \
 postconf -e 'default_destination_concurrency_limit = 5' && \
 postconf -e 'relay_destination_concurrency_limit = 1' && \
 postconf -e 'mydestination = localhost.localdomain, localhost' && \
-postconf -e 'message_size_limit = 20480000' && \
+postconf -e 'message_size_limit = 52428800' && \
 postconf -e 'smtpd_milters = unix:opendkim/opendkim.sock' && \
 postconf -M submission/inet="submission   inet   n   -   n   -   -   smtpd" && \
 postconf -P "submission/inet/syslog_name=postfix/submission" && \
-postconf -P "submission/inet/smtpd_tls_security_level=encrypt" && \
-postconf -P "submission/inet/smtpd_etrn_restrictions=reject" && \
-postconf -P "submission/inet/smtpd_sasl_type=dovecot" && \
-postconf -P "submission/inet/smtpd_sasl_path=private/auth" && \
-postconf -P "submission/inet/smtpd_sasl_security_options=noanonymous" && \
-postconf -P "submission/inet/smtpd_sasl_auth_enable=yes" && \
-postconf -P "submission/inet/milter_macro_daemon_name=ORIGINATING" && \
-postconf -P "submission/inet/smtpd_client_restrictions=permit_sasl_authenticated,reject" && \
-postconf -P "submission/inet/smtpd_sender_restrictions=reject_sender_login_mismatch" && \
-postconf -P "submission/inet/smtpd_recipient_restrictions=permit_mynetworks,permit_sasl_authenticated,reject" && \
+postconf -M 465/inet="465   inet   n   -   n   -   -   smtpd" && \
+postconf -P "465/inet/syslog_name=postfix/submissions" && \
+postconf -P "465/inet/smtpd_tls_wrappermode=yes" && \
 postconf -M subcleanup/unix="subcleanup   unix n    -       -       -       0       cleanup" && \
 postconf -P "subcleanup/unix/header_checks=regexp:/etc/postfix/submission_header_checks" && \
-postconf -P "submission/inet/smtpd_client_message_rate_limit=10" && \
-postconf -P "submission/inet/cleanup_service_name=subcleanup" && \
+for svc in submission/inet 465/inet; do \
+  postconf -P \
+    "$svc/smtpd_tls_security_level=encrypt" \
+    "$svc/smtpd_etrn_restrictions=reject" \
+    "$svc/smtpd_sasl_type=dovecot" \
+    "$svc/smtpd_sasl_path=private/auth" \
+    "$svc/smtpd_sasl_security_options=noanonymous" \
+    "$svc/smtpd_sasl_local_domain=$myhostname" \
+    "$svc/smtpd_sasl_auth_enable=yes" \
+    "$svc/milter_macro_daemon_name=ORIGINATING" \
+    "$svc/smtpd_client_restrictions=permit_sasl_authenticated,reject" \
+    "$svc/smtpd_sender_restrictions=reject_sender_login_mismatch" \
+    "$svc/smtpd_recipient_restrictions=permit_mynetworks,permit_sasl_authenticated,reject" \
+    "$svc/smtpd_client_message_rate_limit=10" \
+    "$svc/anvil_rate_time_unit=60s" \
+    "$svc/cleanup_service_name=subcleanup" || exit 1; \
+done && \
 /usr/bin/configure-groupoffice-mailserver.php && \
 usermod -a -G opendkim postfix && \
 mkdir -p /var/spool/postfix/opendkim && \
