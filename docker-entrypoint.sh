@@ -6,19 +6,28 @@ sed_escape() {
   printf '%s' "$1" | sed -e 's/[\\|&]/\\&/g'
 }
 
-# Escape a value for use in a double-quoted dovecot setting and then for sed
+# Escape a value for use in a double-quoted dovecot setting
 dovecot_escape() {
-  sed_escape "$(printf '%s' "$1" | sed -e 's/[\\"]/\\&/g')"
+  printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'
 }
 
 DOVECOT_CONF=/etc/dovecot/conf.d/99-groupoffice.conf
 cp /etc/dovecot/conf.d/99-groupoffice.conf.tpl "$DOVECOT_CONF"
 sed -i "s|postmaster_address = postmaster@localhost.localdomain|postmaster_address = $(sed_escape "$POSTMASTER_EMAIL")|" "$DOVECOT_CONF"
-sed -i "s|{dbHost}|$(sed_escape "$MYSQL_HOST")|" "$DOVECOT_CONF"
-sed -i "s|{dbName}|$(dovecot_escape "$MYSQL_DATABASE")|" "$DOVECOT_CONF"
-sed -i "s|{dbUser}|$(dovecot_escape "$MYSQL_USER")|" "$DOVECOT_CONF"
-sed -i "s|{dbPass}|$(dovecot_escape "$MYSQL_PASSWORD")|" "$DOVECOT_CONF"
-sed -i "s|{authAllowClearText}|$(sed_escape "$DOVECOT_AUTH_ALLOW_CLEAR_TEXT")|" "$DOVECOT_CONF"
+sed -i "s|^auth_allow_cleartext = .*|auth_allow_cleartext = $(sed_escape "$DOVECOT_AUTH_ALLOW_CLEAR_TEXT")|" "$DOVECOT_CONF"
+
+# Included by 99-groupoffice.conf. Group mail because quota-warning.sh reads the dovecot config as vmail.
+DOVECOT_DB_CONF=/etc/dovecot/groupoffice-db.conf.ext
+touch "$DOVECOT_DB_CONF"
+chgrp mail "$DOVECOT_DB_CONF"
+chmod 640 "$DOVECOT_DB_CONF"
+cat > "$DOVECOT_DB_CONF" << EOF
+mysql $MYSQL_HOST {
+  user = "$(dovecot_escape "$MYSQL_USER")"
+  password = "$(dovecot_escape "$MYSQL_PASSWORD")"
+  dbname = "$(dovecot_escape "$MYSQL_DATABASE")"
+}
+EOF
 
 echo "user = ${MYSQL_USER}\n\
 password = ${MYSQL_PASSWORD}\n\

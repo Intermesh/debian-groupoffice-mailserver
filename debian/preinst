@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+# Older versions wrote the database credentials into this conffile, so dpkg sees it as modified by the admin and asks
+# to overwrite it. Put the placeholders back when that's the only change, so it's upgraded without asking.
+restore_dovecot_conffile() {
+  conf=/etc/dovecot/conf.d/99-groupoffice.conf
+  [ -f $conf ] || return 0
+
+  shipped=$(dpkg-query -W -f='${Conffiles}\n' groupoffice-mailserver 2>/dev/null | awk -v f=$conf '$1 == f {print $2}')
+  [ -n "$shipped" ] || return 0
+
+  tmp=$(mktemp)
+  # The values were not quoted in the first versions
+  for quote in '"' ''; do
+    sed -e 's|^auth_allow_cleartext = no$|auth_allow_cleartext = {authAllowClearText}|' \
+      -e '/^mysql .* {$/,/^}/{' \
+      -e 's|^mysql .* {$|mysql {dbHost} {|' \
+      -e "s|^  user = .*|  user = $quote{dbUser}$quote|" \
+      -e "s|^  password = .*|  password = $quote{dbPass}$quote|" \
+      -e "s|^  dbname = .*|  dbname = $quote{dbName}$quote|" \
+      -e '}' $conf > "$tmp"
+
+    if [ "$(md5sum < "$tmp" | cut -d' ' -f1)" = "$shipped" ]; then
+      # cat keeps the owner and permissions
+      cat "$tmp" > $conf
+      break
+    fi
+  done
+  rm -f "$tmp"
+}
+
+if [ "$1" = "upgrade" ]; then
+  restore_dovecot_conffile
+fi
+
+#DEBHELPER#
