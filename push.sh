@@ -11,10 +11,10 @@ minor=${BASH_REMATCH[2]};
 patch=${BASH_REMATCH[3]};
 
 
+# No $major.$minor tag, because that is for stable releases. On master it's "latest", $major.$minor and the full version.
 docker login
 docker buildx build --push --platform linux/amd64,linux/arm64 \
   -t intermesh/groupoffice-mailserver:testing \
-  -t intermesh/groupoffice-mailserver:$major.$minor \
   -t intermesh/groupoffice-mailserver:$major.$minor.$patch \
   .
 
