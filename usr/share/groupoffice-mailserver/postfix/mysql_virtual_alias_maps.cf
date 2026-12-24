@@ -1,7 +1,3 @@
-user = groupoffice
-password = groupoffice
-hosts = localhost
-dbname = localhost
 table = community_maildomains_alias
 select_field = goto
 where_field = address

@@ -28,10 +28,6 @@ update_postfix() {
   # Removed obsolete settings
   postconf -PX submission/inet/smtpd_sasl_local_domain submission/inet/anvil_rate_time_unit
   postconf -X broken_sasl_auth_clients virtual_minimum_uid virtual_uid_maps virtual_gid_maps virtual_mailbox_base
-
-  # The maps contain the database password
-  chmod 640 /etc/postfix/mysql_*.cf
-  chgrp postfix /etc/postfix/mysql_*.cf
 }
 
 # only configure everything once

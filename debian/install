@@ -1,5 +1,6 @@
 etc/dovecot etc
 etc/postfix etc
+usr/share/groupoffice-mailserver usr/share
 etc/cron.d/groupoffice-mailserver etc/cron.d
 usr/bin/ /usr
 var/mail/vhosts/default.sieve var/mail/vhosts

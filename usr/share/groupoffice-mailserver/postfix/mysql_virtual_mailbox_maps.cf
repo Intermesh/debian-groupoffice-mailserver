@@ -1,7 +1,3 @@
-user = groupoffice
-password = groupoffice
-hosts = localhost
-dbname = localhost
 table = community_maildomains_mailbox
 select_field = maildir
 where_field = username

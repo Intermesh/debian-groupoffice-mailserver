@@ -4,5 +4,8 @@ set -e
 if [ "$1" = "purge" ]; then
   rm -f /etc/postfix/groupoffice
   rm -f /etc/dovecot/groupoffice-db.conf.ext
+  for map in virtual_alias_maps virtual_mailbox_domains virtual_mailbox_maps sender_login_maps; do
+    rm -f /etc/postfix/mysql_$map.cf /etc/postfix/mysql_$map.cf.bak
+  done
   rm -f /etc/systemd/system/dovecot.service.d/groupoffice.conf
 fi
